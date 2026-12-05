@@ -4,6 +4,9 @@
 Reads the hook event as JSON on stdin. Prints a permission decision for risky
 commands and nothing otherwise. Pattern matching is a safety net, not a
 security boundary: a determined agent can obfuscate a command.
+
+The Gemini CLI guard (gads/hooks/guard_gemini.py) imports `decide` and
+`SECRET_FILE` from this file, so both adapters apply one set of rules.
 """
 import json
 import re
@@ -15,6 +18,9 @@ import sys
 ARG = r"(?:\"[^\"]*\"|'[^']*'|\S+)"
 GIT = (r"\bgit(?:\s+(?:-[Cc]\s+" + ARG + r"|--(?:git-dir|work-tree|namespace)(?:=|\s+)" + ARG
        + r"|--no-pager|--paginate|-P|--bare|--literal-pathspecs))*\s+")
+# Secrets files: `.env*` except `.env.example`, `*.pem`, `*.key`, and SSH private keys.
+SECRET_FILE = (r"(?<![\w.-])\.env(?:\.(?!example(?![\w.-]))[\w.-]+)?(?![\w.-])|\.(?:pem|key)(?![\w.-])"
+               r"|\bid_(?:rsa|dsa|ecdsa|ed25519)(?![\w.-])")
 ASK = [
     (GIT + r"push\b[^;&|]*(\s--force(-with-lease)?\b|\s-[a-z]*f[a-z]*\b|\s\+\S)",
      "R3: force-push rewrites shared history"),
@@ -36,9 +42,7 @@ ASK = [
     (r"\b(curl|wget)\b[^;&]*\|\s*(sudo\s+)?(ba|z)?sh\b",
      "R3: runs an unreviewed remote script"),
     # Secret files read or copied through the shell bypass the Read deny rules in settings.json.
-    (r"(?<![\w.-])\.env(?:\.(?!example(?![\w.-]))[\w.-]+)?(?![\w.-])|\.(?:pem|key)(?![\w.-])"
-     r"|\bid_(?:rsa|dsa|ecdsa|ed25519)(?![\w.-])",
-     "R3: reads or copies a secrets file"),
+    (SECRET_FILE, "R3: reads or copies a secrets file"),
 ]
 # Targets that make a recursive rm destroy the filesystem root or the home directory.
 ROOT_OR_HOME = {"/", "~", "$HOME", "${HOME}"}

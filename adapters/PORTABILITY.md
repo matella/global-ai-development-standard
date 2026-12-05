@@ -21,7 +21,7 @@ Any compatible coding agent should be able to:
 
 The canonical roles in `agents/` are agent-neutral Markdown with portable frontmatter: `name`, `description`, and `access` (`read-only` or `read-write`). They install to `gads/agents/` for every agent.
 
-An adapter renders them into the agent's native format without copying the text by hand. The Claude Code adapter renders `.claude/agents/gads-<role>.md` and maps `access` to a tool list. To support another agent, add a renderer for its format; keep the role text in `agents/`.
+An adapter renders them into the agent's native format without copying the text by hand. The Claude Code adapter renders `.claude/agents/gads-<role>.md` and the Gemini CLI adapter renders `.gemini/agents/gads-<role>.md`; each maps `access` to its own tool list. To support another agent, add a renderer for its format; keep the role text in `agents/`.
 
 Agents without native subagents can still adopt a role by reading its file in `gads/agents/`.
 

@@ -1,0 +1,17 @@
+{
+  "hooks": {
+    "BeforeTool": [
+      {
+        "matcher": "^(run_shell_command|read_file|read_many_files)$",
+        "hooks": [
+          {
+            "type": "command",
+            "name": "gads-guard",
+            "description": "GADS guard: blocks R3/R4 shell commands and secrets-file reads",
+            "command": "for p in python3 python 'py -3'; do if $p -c 'import sys; sys.exit(sys.version_info < (3, 8))' </dev/null >/dev/null 2>&1; then $p \"$GEMINI_PROJECT_DIR/gads/hooks/guard_gemini.py\" && exit 0; echo 'GADS guard failed to run; tool call blocked.' >&2; exit 2; fi; done; echo 'GADS guard: no Python 3 found (tried python3, python, py -3); tool call blocked.' >&2; exit 2"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -42,6 +42,7 @@ AI agents can change real projects quickly, but they do not share a common model
 | Environment | Status |
 |---|---|
 | **Claude Code** | Primary target. Installer renders roles as `gads-<role>` subagents, adds deny rules for secret reads, and installs a PreToolUse guard hook for risky shell commands. See [adapters/claude-code](adapters/claude-code/README.md). |
+| **Gemini CLI** | Opt-in with `install.py --gemini`. Renders roles as `.gemini/agents/gads-<role>` subagents, adds `GEMINI.md`, and installs a `BeforeTool` guard hook that shares the Claude Code rules. Live runtime validation is outstanding. See [adapters/gemini-cli](adapters/gemini-cli/README.md). |
 | **Generic coding agents** | Portable through `AGENTS.md` and the `standard/` documents. No adapter is shipped. See [adapters/PORTABILITY.md](adapters/PORTABILITY.md). |
 | **Paperclip** (orchestration) | Optional integration with eight skills, eight role templates, and governance guidance. Capabilities are documented in [integrations/paperclip/COMPATIBILITY.md](integrations/paperclip/COMPATIBILITY.md); they are not verified against a live instance. |
 
@@ -73,6 +74,10 @@ Full instructions: [Installation](docs/INSTALLATION.md).
 ## Using GADS with Claude Code
 
 Install GADS as above. Claude Code reads `CLAUDE.md`, which imports `AGENTS.md` and `gads/PROJECT.md`. The GADS roles are available as `gads-<role>` subagents under `.claude/agents/`. The Claude Code adapter's settings and guard hook are documented in [adapters/claude-code/README.md](adapters/claude-code/README.md).
+
+## Using GADS with Gemini CLI
+
+Install with `--gemini` (or add it later with `--upgrade --gemini`). Gemini CLI reads `GEMINI.md`, which imports `AGENTS.md` and `gads/PROJECT.md`. The GADS roles are available as `gads-<role>` subagents under `.gemini/agents/`, and a `BeforeTool` hook blocks R3/R4 shell commands and secrets-file reads. Gemini CLI hooks cannot ask the user, so commands that Claude Code would ask about are blocked instead. Details and validation status: [adapters/gemini-cli/README.md](adapters/gemini-cli/README.md).
 
 ## Using GADS with Paperclip
 
