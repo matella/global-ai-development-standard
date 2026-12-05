@@ -2,7 +2,10 @@
 
 ## Unreleased
 
-PATCH: two fail-open gaps in the Claude Code guard hook, found by a security review of an installed copy.
+MINOR: an opt-in Gemini CLI adapter, and two fail-open gaps in the Claude Code guard hook, found by a security review of an installed copy.
+
+- **Adapters:** added a Gemini CLI adapter, installed with `install.py --gemini` and kept on later upgrades through an `adapters` entry in `gads/install.json`. It writes `GEMINI.md` (importing `AGENTS.md` and `gads/PROJECT.md`), renders the roles as `.gemini/agents/gads-<role>.md` subagents, and adds a `BeforeTool` hook in `.gemini/settings.json` (created only when absent). The hook applies the Claude Code guard's rules, imported from `guard_bash.py`, and also blocks `read_file` and `read_many_files` on secrets files. Gemini CLI hooks cannot ask the user, so every "ask" becomes a "deny". `repo_audit.py` checks the imports and the hook wiring when the adapter is installed. Unit-tested; not yet validated with a live Gemini CLI session.
+- **Security:** the secrets-file pattern in `guard_bash.py` is now the named constant `SECRET_FILE`, shared by both guards. Behavior is unchanged.
 
 - **Security:** the hook command no longer fails open when `python3` is missing. It starts the guard with the first working interpreter among `python3`, `python`, and `py -3`, skipping the Windows Store alias that cannot run, and exits with code 2 to block the tool call when none works or the guard fails. Before, Claude Code treated a missing `python3` as a non-blocking error and ran every command without the guard. Projects that merged the old command into their own `.claude/settings.json` must replace it by hand.
 - **Security:** the guard reads `rm` long options by unambiguous prefix, as GNU `rm` does, so `rm --recur -f /` and `rm --rec ~` are denied like `--recursive`. An `rm` of `/` or `~` with an unrecognised long option, such as `--re`, now asks for approval.

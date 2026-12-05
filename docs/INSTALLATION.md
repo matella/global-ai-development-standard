@@ -25,11 +25,13 @@ python scripts/install.py /path/to/target-repository
 | `adapters/claude-code/hooks/guard_bash.py` | `gads/hooks/guard_bash.py` | GADS |
 | `templates/PROJECT.md` | `gads/PROJECT.md` | Project |
 
+With `--gemini`, the installer also writes the Gemini CLI adapter: `GEMINI.md`, `.gemini/agents/gads-<role>.md`, `.gemini/settings.json` (only when absent), and `gads/hooks/guard_gemini.py`. The choice is recorded in `gads/install.json`, so `--upgrade` keeps the adapter; add it to an existing installation with `--upgrade --gemini`. See [Gemini CLI adapter](../adapters/gemini-cli/README.md).
+
 Markdown references to `standard/`, `agents/`, and `templates/` are rewritten to their `gads/` paths.
 
 The installer records the version and the SHA-256 of every file it writes in `gads/install.json`. Commit that file with the others. Hashes treat CRLF as LF, so a Windows checkout with `core.autocrlf=true` still counts as unmodified.
 
-Existing files block the install unless `--force` is supplied. With `--force`, each differing file is first renamed to `<name>.gads-backup-<timestamp>`. An existing `.claude/settings.json` is never replaced; merge its entries by hand (see [Claude Code adapter](../adapters/claude-code/README.md)).
+Existing files block the install unless `--force` is supplied. With `--force`, each differing file is first renamed to `<name>.gads-backup-<timestamp>`. An existing `.claude/settings.json` or `.gemini/settings.json` is never replaced; merge its entries by hand (see [Claude Code adapter](../adapters/claude-code/README.md) and [Gemini CLI adapter](../adapters/gemini-cli/README.md)).
 
 Verify the result:
 
@@ -39,7 +41,7 @@ python scripts/repo_audit.py /path/to/target-repository
 
 ## Project-specific rules
 
-Write project rules in `gads/PROJECT.md`, not in the GADS-managed files. The installer creates it once and never overwrites or removes it. Claude Code imports it through `CLAUDE.md`; `AGENTS.md` names it for other agents.
+Write project rules in `gads/PROJECT.md`, not in the GADS-managed files. The installer creates it once and never overwrites or removes it. Claude Code imports it through `CLAUDE.md` and Gemini CLI through `GEMINI.md`; `AGENTS.md` names it for other agents.
 
 ## Upgrade
 
@@ -69,4 +71,4 @@ python scripts/uninstall.py /path/to/target-repository --dry-run
 python scripts/uninstall.py /path/to/target-repository
 ```
 
-The uninstaller removes only the files listed in `gads/install.json`. It checks every file first. If any file changed since install, it removes nothing unless `--force` is supplied. `--force` also removes those local edits, so back them up first. `gads/PROJECT.md`, a `.claude/settings.json` edited by the project (even with `--force`), backups, and `.gads-new` files are kept.
+The uninstaller removes only the files listed in `gads/install.json`. It checks every file first. If any file changed since install, it removes nothing unless `--force` is supplied. `--force` also removes those local edits, so back them up first. `gads/PROJECT.md`, a `.claude/settings.json` or `.gemini/settings.json` edited by the project (even with `--force`), backups, and `.gads-new` files are kept.

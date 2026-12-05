@@ -6,9 +6,11 @@ from pathlib import Path
 
 from gads_layout import (
     CREATE_ONLY,
+    INSTRUCTION_FILES,
     LOCK,
-    ROOT_FILES,
+    OPTIONAL_ADAPTERS,
     current_hash,
+    lock_adapters,
     plan,
     prune_empty_dirs,
     read_lock,
@@ -19,9 +21,9 @@ from gads_layout import (
 )
 
 
-def decide(target, lock, force):
+def decide(target, lock, force, adapters=()):
     """Return (actions, recorded, conflicts) without touching the target."""
-    files, previous = plan(), (lock or {}).get("files", {})
+    files, previous = plan(adapters), (lock or {}).get("files", {})
     actions, recorded, conflicts = [], {}, []
     for rel, data in files.items():
         new, cur, old = sha256(data), current_hash(target / rel), previous.get(rel)
@@ -88,6 +90,8 @@ def main(argv=None):
     p.add_argument("--force", action="store_true",
                    help="replace existing unmanaged files after backing them up")
     p.add_argument("--dry-run", action="store_true", help="print planned actions only")
+    p.add_argument("--gemini", action="store_true",
+                   help="also install the Gemini CLI adapter (kept on later upgrades)")
     args = p.parse_args(argv)
     target = Path(args.target).resolve()
     if not target.is_dir():
@@ -97,14 +101,15 @@ def main(argv=None):
         p.error(f"GADS {lock.get('version')} is already installed; use --upgrade")
     if args.upgrade and not lock:
         p.error(f"no {LOCK} found; run a fresh install first")
-    actions, recorded, conflicts = decide(target, lock, args.force)
+    adapters = lock_adapters(lock) | ({"gemini-cli"} if args.gemini else set())
+    actions, recorded, conflicts = decide(target, lock, args.force, adapters)
     prefix = "Would: " if args.dry_run else ""
     if conflicts and not args.dry_run:
         p.error("destinations exist (use --force after review; originals are backed up): "
                 + ", ".join(conflicts))
     for action, rel, _ in actions:
         if action != "unchanged" or args.dry_run:
-            print(prefix + MESSAGES[action].format(rel=rel, source=f"adapters/claude-code/{Path(rel).name}"))
+            print(prefix + MESSAGES[action].format(rel=rel, source=adapter_source(rel)))
     if conflicts:
         # Dry run: show the whole plan first, then refuse as the real run would.
         p.error("destinations exist (use --force after review; originals are backed up): "
@@ -112,11 +117,17 @@ def main(argv=None):
     stamp = time.strftime("%Y%m%d%H%M%S")
     if not args.dry_run:
         apply(target, actions, stamp)
-        write_lock(target, recorded)
+        write_lock(target, recorded, adapters)
         print(f"GADS {version()} recorded in {LOCK}")
     for note in next_steps(actions, stamp):
         print(prefix + note)
     return 0
+
+
+def adapter_source(rel):
+    """Kit path of the adapter file behind a create-only target, for merge instructions."""
+    adapter = OPTIONAL_ADAPTERS["gemini-cli"] if rel.startswith(".gemini/") else "adapters/claude-code"
+    return f"{adapter}/{Path(rel).name}"
 
 
 def next_steps(actions, stamp):
@@ -125,7 +136,10 @@ def next_steps(actions, stamp):
         if action == "skip" and rel == ".claude/settings.json":
             yield ("WARNING: the GADS guard hook is NOT active. Merge `permissions.deny` and `hooks` from "
                    "adapters/claude-code/settings.json into .claude/settings.json, then run repo_audit.py.")
-        elif action == "backup" and rel in ROOT_FILES:
+        elif action == "skip" and rel == ".gemini/settings.json":
+            yield ("WARNING: the GADS Gemini CLI guard hook is NOT active. Merge `hooks.BeforeTool` from "
+                   "adapters/gemini-cli/settings.json into .gemini/settings.json, then run repo_audit.py.")
+        elif action == "backup" and rel in INSTRUCTION_FILES:
             yield (f"NEXT STEP: {rel} was replaced. Its previous rules are now only in "
                    f"{rel}.gads-backup-{stamp} and are no longer loaded by agents. Move them into "
                    "gads/PROJECT.md, then delete the backup.")

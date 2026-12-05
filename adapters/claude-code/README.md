@@ -8,7 +8,7 @@ kit and run `install.py --upgrade`.
 | `CLAUDE.md` | `CLAUDE.md` | Imports `@AGENTS.md` and `@gads/PROJECT.md` |
 | `.claude/agents/gads-<role>.md` | `agents/<role>.md` | Subagents rendered from the canonical roles |
 | `.claude/settings.json` | `adapters/claude-code/settings.json` | Secret-read deny rules and the Bash guard hook |
-| `gads/hooks/guard_bash.py` | `adapters/claude-code/hooks/guard_bash.py` | PreToolUse guard for R3/R4 commands |
+| `gads/hooks/guard_bash.py` | `adapters/claude-code/hooks/guard_bash.py` | PreToolUse guard for R3/R4 commands; its rules are shared with the [Gemini CLI adapter](../gemini-cli/README.md) |
 
 ## Subagents
 
