@@ -3,6 +3,8 @@
 **Status: unit-tested; not yet validated with a live Gemini CLI runtime.** See
 [Validation](#validation) before relying on the guard.
 
+**Who it is for:** Gemini CLI with a paid Gemini API key or an enterprise Gemini Code Assist licence. Since 18 June 2026, Google AI Pro and Ultra subscribers and free users get the Antigravity CLI instead; use the [Antigravity adapter](../antigravity/README.md) for them.
+
 The adapter is opt-in. Install it with `--gemini`; later upgrades keep it, because the installer
 records it in `gads/install.json`:
 

@@ -27,11 +27,13 @@ python scripts/install.py /path/to/target-repository
 
 With `--gemini`, the installer also writes the Gemini CLI adapter: `GEMINI.md`, `.gemini/agents/gads-<role>.md`, `.gemini/settings.json` (only when absent), and `gads/hooks/guard_gemini.py`. The choice is recorded in `gads/install.json`, so `--upgrade` keeps the adapter; add it to an existing installation with `--upgrade --gemini`. See [Gemini CLI adapter](../adapters/gemini-cli/README.md).
 
+With `--antigravity`, the installer writes the Antigravity adapter: `.agents/agents/gads-<role>.md`, `.agents/hooks.json` (only when absent), and `gads/hooks/guard_antigravity.py`. It is recorded and kept on upgrade the same way, and can be combined with `--gemini`. See [Antigravity adapter](../adapters/antigravity/README.md).
+
 Markdown references to `standard/`, `agents/`, and `templates/` are rewritten to their `gads/` paths.
 
 The installer records the version and the SHA-256 of every file it writes in `gads/install.json`. Commit that file with the others. Hashes treat CRLF as LF, so a Windows checkout with `core.autocrlf=true` still counts as unmodified.
 
-Existing files block the install unless `--force` is supplied. With `--force`, each differing file is first renamed to `<name>.gads-backup-<timestamp>`. An existing `.claude/settings.json` or `.gemini/settings.json` is never replaced; merge its entries by hand (see [Claude Code adapter](../adapters/claude-code/README.md) and [Gemini CLI adapter](../adapters/gemini-cli/README.md)).
+Existing files block the install unless `--force` is supplied. With `--force`, each differing file is first renamed to `<name>.gads-backup-<timestamp>`. An existing `.claude/settings.json`, `.gemini/settings.json`, or `.agents/hooks.json` is never replaced; merge its entries by hand (see the [Claude Code](../adapters/claude-code/README.md), [Gemini CLI](../adapters/gemini-cli/README.md), and [Antigravity](../adapters/antigravity/README.md) adapters).
 
 Verify the result:
 
@@ -71,4 +73,4 @@ python scripts/uninstall.py /path/to/target-repository --dry-run
 python scripts/uninstall.py /path/to/target-repository
 ```
 
-The uninstaller removes only the files listed in `gads/install.json`. It checks every file first. If any file changed since install, it removes nothing unless `--force` is supplied. `--force` also removes those local edits, so back them up first. `gads/PROJECT.md`, a `.claude/settings.json` or `.gemini/settings.json` edited by the project (even with `--force`), backups, and `.gads-new` files are kept.
+The uninstaller removes only the files listed in `gads/install.json`. It checks every file first. If any file changed since install, it removes nothing unless `--force` is supplied. `--force` also removes those local edits, so back them up first. `gads/PROJECT.md`, a `.claude/settings.json`, `.gemini/settings.json`, or `.agents/hooks.json` edited by the project (even with `--force`), backups, and `.gads-new` files are kept.

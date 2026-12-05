@@ -23,7 +23,7 @@ def audit(root: Path):
                  for name in STANDARD_FILES]
     docs = [root / "AGENTS.md", root / "CLAUDE.md", root / "GEMINI.md"]
     docs += sorted((root / f"{prefix}agents").glob("*.md")) + sorted((root / ".claude/agents").glob("gads-*.md"))
-    docs += sorted((root / ".gemini/agents").glob("gads-*.md"))
+    docs += sorted((root / ".gemini/agents").glob("gads-*.md")) + sorted((root / ".agents/agents").glob("gads-*.md"))
     for doc in (d for d in docs if d.is_file()):
         missing = [ref for ref in POLICY_REF.findall(doc.read_text(encoding="utf-8"))
                    if not (root / ref).is_file()]
@@ -47,6 +47,8 @@ def audit(root: Path):
                                 **({} if wired else {"missing": [".claude/settings.json: guard_bash.py hook"]})))
         if "gemini-cli" in lock_adapters(lock):
             findings += gemini_findings(root)
+        if "antigravity" in lock_adapters(lock):
+            findings.append(antigravity_finding(root))
         # --force keeps replaced instruction files only as backups; their rules are no longer loaded.
         backups = sorted(p.name for name in INSTRUCTION_FILES for p in root.glob(f"{name}.gads-backup-*"))
         findings.append(finding("instruction_backups_merged", not backups, "warning",
@@ -70,6 +72,14 @@ def gemini_findings(root):
     findings.append(finding("gemini_guard_hook_configured", wired, "warning",
                             **({} if wired else {"missing": [".gemini/settings.json: guard_gemini.py hook"]})))
     return findings
+
+
+def antigravity_finding(root):
+    """The Antigravity guard check; like the other settings files, .agents/hooks.json is never replaced."""
+    hooks = root / ".agents/hooks.json"
+    wired = hooks.is_file() and "guard_antigravity.py" in hooks.read_text(encoding="utf-8")
+    return finding("antigravity_guard_hook_configured", wired, "warning",
+                   **({} if wired else {"missing": [".agents/hooks.json: guard_antigravity.py hook"]}))
 
 
 def main():
