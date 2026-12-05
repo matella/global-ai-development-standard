@@ -1,0 +1,17 @@
+{
+  "gads-guard": {
+    "enabled": true,
+    "PreToolUse": [
+      {
+        "matcher": "^(run_command|read_file)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "root=$(git rev-parse --show-toplevel 2>/dev/null || pwd); g=\"$root/gads/hooks/guard_antigravity.py\"; deny() { printf '{\"decision\":\"deny\",\"reason\":\"GADS guard: %s; tool call blocked.\"}\\n' \"$1\"; exit 0; }; [ -f \"$g\" ] || deny 'gads/hooks/guard_antigravity.py not found'; for p in python3 python 'py -3'; do if $p -c 'import sys; sys.exit(sys.version_info < (3, 8))' </dev/null >/dev/null 2>&1; then out=$($p \"$g\") || deny 'the guard failed to run'; printf '%s' \"$out\"; exit 0; fi; done; deny 'no Python 3 found (tried python3, python, py -3)'",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

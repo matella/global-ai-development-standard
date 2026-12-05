@@ -42,6 +42,7 @@ AI agents can change real projects quickly, but they do not share a common model
 | Environment | Status |
 |---|---|
 | **Claude Code** | Primary target. Installer renders roles as `gads-<role>` subagents, adds deny rules for secret reads, and installs a PreToolUse guard hook for risky shell commands. See [adapters/claude-code](adapters/claude-code/README.md). |
+| **Antigravity** (desktop app and `agy` CLI) | Opt-in with `install.py --antigravity`. Antigravity reads `AGENTS.md` directly; the adapter renders roles as `.agents/agents/gads-<role>` subagents and installs a `PreToolUse` guard hook that shares the Claude Code rules and asks the user before R3 commands. Live runtime validation is outstanding. See [adapters/antigravity](adapters/antigravity/README.md). |
 | **Gemini CLI** | Opt-in with `install.py --gemini`. Renders roles as `.gemini/agents/gads-<role>` subagents, adds `GEMINI.md`, and installs a `BeforeTool` guard hook that shares the Claude Code rules. Live runtime validation is outstanding. See [adapters/gemini-cli](adapters/gemini-cli/README.md). |
 | **Generic coding agents** | Portable through `AGENTS.md` and the `standard/` documents. No adapter is shipped. See [adapters/PORTABILITY.md](adapters/PORTABILITY.md). |
 | **Paperclip** (orchestration) | Optional integration with eight skills, eight role templates, and governance guidance. Capabilities are documented in [integrations/paperclip/COMPATIBILITY.md](integrations/paperclip/COMPATIBILITY.md); they are not verified against a live instance. |
@@ -75,9 +76,13 @@ Full instructions: [Installation](docs/INSTALLATION.md).
 
 Install GADS as above. Claude Code reads `CLAUDE.md`, which imports `AGENTS.md` and `gads/PROJECT.md`. The GADS roles are available as `gads-<role>` subagents under `.claude/agents/`. The Claude Code adapter's settings and guard hook are documented in [adapters/claude-code/README.md](adapters/claude-code/README.md).
 
+## Using GADS with Antigravity
+
+Install with `--antigravity` (or add it later with `--upgrade --antigravity`). Antigravity reads `AGENTS.md` from the workspace, the GADS roles are available as `gads-<role>` subagents under `.agents/agents/`, and a hook in `.agents/hooks.json` makes Antigravity ask you before every R3 command and blocks secrets-file reads. Since 18 June 2026, Google AI Pro and Ultra subscribers use the Antigravity CLI instead of Gemini CLI. Details and validation status: [adapters/antigravity/README.md](adapters/antigravity/README.md).
+
 ## Using GADS with Gemini CLI
 
-Install with `--gemini` (or add it later with `--upgrade --gemini`). Gemini CLI reads `GEMINI.md`, which imports `AGENTS.md` and `gads/PROJECT.md`. The GADS roles are available as `gads-<role>` subagents under `.gemini/agents/`, and a `BeforeTool` hook blocks R3/R4 shell commands and secrets-file reads. Gemini CLI hooks cannot ask the user, so commands that Claude Code would ask about are blocked instead. Details and validation status: [adapters/gemini-cli/README.md](adapters/gemini-cli/README.md).
+For Gemini CLI with a paid API key or an enterprise licence. Install with `--gemini` (or add it later with `--upgrade --gemini`). Gemini CLI reads `GEMINI.md`, which imports `AGENTS.md` and `gads/PROJECT.md`. The GADS roles are available as `gads-<role>` subagents under `.gemini/agents/`, and a `BeforeTool` hook blocks R3/R4 shell commands and secrets-file reads. Gemini CLI hooks cannot ask the user, so commands that Claude Code would ask about are blocked instead. Details and validation status: [adapters/gemini-cli/README.md](adapters/gemini-cli/README.md).
 
 ## Using GADS with Paperclip
 
