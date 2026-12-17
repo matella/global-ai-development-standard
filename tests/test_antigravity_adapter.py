@@ -2,18 +2,25 @@
 import json
 import os
 import re
+import shlex
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
 
+try:
+    from posix_shell import find_posix_shell
+except ImportError:
+    from tests.posix_shell import find_posix_shell
+
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "scripts"
 ADAPTER = ROOT / "adapters" / "antigravity"
 HOOK = ADAPTER / "hooks" / "guard_antigravity.py"
-SHELL = shutil.which("sh") or shutil.which("bash")
+SHELL = find_posix_shell()
 GIT = shutil.which("git")
 LOCK = "gads/install.json"
 
@@ -111,13 +118,36 @@ class AntigravityHookLauncherTests(unittest.TestCase):
     def tearDown(self):
         self._tmp.cleanup()
 
-    def run_hook(self, *path_dirs, command="rm -rf /", cwd=None):
+    def _run_hook_raw(self, *path_dirs, command="rm -rf /", cwd=None):
         env = {**os.environ, "PATH": os.pathsep.join(str(d) for d in path_dirs)}
-        result = subprocess.run([SHELL, "-c", hook_entry()["hooks"][0]["command"]],
-                                input=event("run_command", {"CommandLine": command}),
-                                capture_output=True, text=True, env=env, cwd=cwd or self.project)
+        return subprocess.run(
+            [SHELL, "-c", hook_entry()["hooks"][0]["command"]],
+            input=event("run_command", {"CommandLine": command}),
+            capture_output=True,
+            text=True,
+            env=env,
+            cwd=cwd or self.project,
+        )
+
+    def run_hook(self, *path_dirs, command="rm -rf /", cwd=None):
+        result = self._run_hook_raw(*path_dirs, command=command, cwd=cwd)
         self.assertEqual(result.returncode, 0, result.stderr)
         return json.loads(result.stdout)["decision"] if result.stdout.strip() else None
+
+    def _expose_tool(self, directory, name, target):
+        dest = directory / Path(target).name
+        try:
+            dest.symlink_to(target)
+        except OSError:
+            # Windows accounts without symlink privilege cannot create symlinks; a POSIX wrapper
+            # keeps the tool executable in an isolated PATH without copying side-by-side DLLs.
+            wrapper = directory / name
+            wrapper.write_text(
+                f"#!/bin/sh\nexec {shlex.quote(Path(target).as_posix())} \"$@\"\n",
+                encoding="utf-8",
+                newline="\n",
+            )
+            wrapper.chmod(wrapper.stat().st_mode | stat.S_IEXEC)
 
     def path(self):
         return [Path(sys.executable).parent, Path(GIT).parent]
@@ -129,16 +159,18 @@ class AntigravityHookLauncherTests(unittest.TestCase):
         self.assertIsNone(self.run_hook(*self.path(), command="git status"))
 
     def test_denies_without_python(self):
-        empty = Path(self._tmp.name) / "empty"
-        empty.mkdir()
         # git stays reachable so the launcher finds the guard and fails on the missing interpreter.
         gitdir = Path(self._tmp.name) / "gitonly"
         gitdir.mkdir()
-        (gitdir / "git").symlink_to(GIT)
+        self._expose_tool(gitdir, "git", GIT)
         for tool in ("dirname", "cat"):
-            if shutil.which(tool):
-                (gitdir / tool).symlink_to(shutil.which(tool))
-        self.assertEqual(self.run_hook(gitdir, command="git status"), "deny")
+            if path := shutil.which(tool):
+                self._expose_tool(gitdir, tool, path)
+        result = self._run_hook_raw(gitdir, command="git status", cwd=self.project / "src")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        output = json.loads(result.stdout)
+        self.assertEqual(output["decision"], "deny")
+        self.assertIn("no Python 3 found", output["reason"])
 
     def test_denies_when_guard_or_shared_rules_are_missing(self):
         (self.hooks / "guard_bash.py").unlink()

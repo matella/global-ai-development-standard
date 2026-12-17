@@ -13,9 +13,14 @@ import tempfile
 import unittest
 from pathlib import Path
 
+try:
+    from posix_shell import find_posix_shell
+except ImportError:
+    from tests.posix_shell import find_posix_shell
+
 ROOT = Path(__file__).resolve().parents[1]
 ADAPTER = ROOT / "adapters" / "claude-code"
-SHELL = shutil.which("sh") or shutil.which("bash")
+SHELL = find_posix_shell()
 EVENT = json.dumps({"tool_name": "Bash", "tool_input": {"command": "rm -rf /"}})
 
 

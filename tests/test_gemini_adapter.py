@@ -9,11 +9,16 @@ import tempfile
 import unittest
 from pathlib import Path
 
+try:
+    from posix_shell import find_posix_shell
+except ImportError:
+    from tests.posix_shell import find_posix_shell
+
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "scripts"
 ADAPTER = ROOT / "adapters" / "gemini-cli"
 HOOK = ADAPTER / "hooks" / "guard_gemini.py"
-SHELL = shutil.which("sh") or shutil.which("bash")
+SHELL = find_posix_shell()
 LOCK = "gads/install.json"
 
 
